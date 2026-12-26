@@ -1,0 +1,25 @@
+artifact_path: /home/moham/projects/ML_Projects/WDBC_ANN/mlruns/1/models/m-777be7c28bcd403eb8892cdc4dcaf427/artifacts
+flavors:
+  python_function:
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.skops
+    predict_fn: predict
+    python_version: 3.14.4
+  sklearn:
+    code: null
+    pickled_model: model.skops
+    serialization_format: skops
+    sklearn_version: 1.9.1
+    skops_trusted_types:
+    - numpy.dtype
+    - sklearn.tree._tree.Tree
+mlflow_version: 3.19.0
+model_id: m-777be7c28bcd403eb8892cdc4dcaf427
+model_size_bytes: 9591981
+model_uuid: m-777be7c28bcd403eb8892cdc4dcaf427
+prompts: null
+run_id: 136a9fd9babc40d7bfffdc8b661cbe2e
+utc_time_created: '2026-12-26 02:11:13.153433'

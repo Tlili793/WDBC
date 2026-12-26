@@ -1,0 +1,25 @@
+artifact_path: /home/moham/projects/ML_Projects/WDBC_ANN/mlruns/1/models/m-5415362d9a104aa0add10ca7377f0a77/artifacts
+flavors:
+  python_function:
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.skops
+    predict_fn: predict
+    python_version: 3.14.4
+  sklearn:
+    code: null
+    pickled_model: model.skops
+    serialization_format: skops
+    sklearn_version: 1.9.1
+    skops_trusted_types:
+    - sklearn.neural_network._stochastic_optimizers.SGDOptimizer
+    - sklearn.neural_network._stochastic_optimizers.AdamOptimizer
+mlflow_version: 3.19.0
+model_id: m-5415362d9a104aa0add10ca7377f0a77
+model_size_bytes: 188147
+model_uuid: m-5415362d9a104aa0add10ca7377f0a77
+prompts: null
+run_id: 9a06c4888ea0474890dd8739a74c20c2
+utc_time_created: '2026-12-26 01:40:10.368047'
