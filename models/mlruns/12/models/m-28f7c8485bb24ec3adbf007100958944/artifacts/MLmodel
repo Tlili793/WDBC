@@ -1,0 +1,32 @@
+artifact_path: /home/moham/projects/ML_Projects/WDBC_ANN/models/mlruns/12/models/m-28f7c8485bb24ec3adbf007100958944/artifacts
+flavors:
+  python_function:
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.skops
+    predict_fn: predict
+    python_version: 3.14.4
+  sklearn:
+    code: null
+    pickled_model: model.skops
+    serialization_format: skops
+    sklearn_version: 1.9.1
+    skops_trusted_types:
+    - numpy.dtype
+    - sklearn.calibration._CalibratedClassifier
+    - sklearn.calibration._SigmoidCalibration
+    - sklearn.model_selection._split.StratifiedKFold
+    - sklearn.neural_network._stochastic_optimizers.AdamOptimizer
+    - sklearn.tree._tree.Tree
+    - sklearn.utils._bunch.Bunch
+    - xgboost.core.Booster
+    - xgboost.sklearn.XGBClassifier
+mlflow_version: 3.19.0
+model_id: m-28f7c8485bb24ec3adbf007100958944
+model_size_bytes: 35890077
+model_uuid: m-28f7c8485bb24ec3adbf007100958944
+prompts: null
+run_id: d72a49e110fd49ec870058f5201a755b
+utc_time_created: '2026-12-27 00:32:04.370234'
