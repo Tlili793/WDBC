@@ -70,6 +70,29 @@ export default function App() {
   const [health, setHealth] = useState('checking')
   const [models, setModels] = useState(['ann_139'])
   const [modelName, setModelName] = useState('ann_139')
+  const [showGuide, setShowGuide] = useState(() => {
+    try {
+      return localStorage.getItem('wdbc_guide_seen') !== '1'
+    } catch {
+      return true
+    }
+  })
+
+  function closeGuide() {
+    setShowGuide(false)
+    try {
+      localStorage.setItem('wdbc_guide_seen', '1')
+    } catch {}
+  }
+
+  useEffect(() => {
+    if (!showGuide) return
+    function onKeyDown(e) {
+      if (e.key === 'Escape') closeGuide()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [showGuide])
 
   useEffect(() => {
     fetch(`${API_BASE}/health`)
@@ -139,6 +162,15 @@ export default function App() {
           <p className="subtitle">Enter the 30 nucleus measurements to get a model prediction.</p>
         </div>
         <div className="header-actions">
+          <button
+            type="button"
+            className="guide-btn"
+            aria-label="Usage guide"
+            title="Usage guide"
+            onClick={() => setShowGuide(true)}
+          >
+            !
+          </button>
           <div className={`health health-${health}`}>
             <span className="dot" />
             API {health}
@@ -255,6 +287,53 @@ export default function App() {
             <span><i className="swatch negative" /> pushes toward Benign</span>
           </div>
         </section>
+      )}
+
+      {showGuide && (
+        <div className="modal-backdrop" onClick={closeGuide}>
+          <div
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="guide-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <div>
+                <p className="eyebrow">Quick start</p>
+                <h2 id="guide-title">Usage guide</h2>
+              </div>
+              <button type="button" className="modal-close" aria-label="Close guide" onClick={closeGuide}>
+                ×
+              </button>
+            </div>
+            <ol className="guide-steps">
+              <li>
+                <strong>Choose a model.</strong> The dropdown selects among the available trained models;
+                <code>ann_139</code> is the default.
+              </li>
+              <li>
+                <strong>Provide the 30 measurements.</strong> Fields are grouped by Mean, SE, and Worst
+                nucleus features. Use <em>Load malignant sample</em> or <em>Load benign sample</em> to try it instantly.
+              </li>
+              <li>
+                <strong>Predict.</strong> The result shows the class (<code>0 = Benign</code>, <code>1 = Malignant</code>)
+                and the malignant probability.
+              </li>
+              <li>
+                <strong>Read the SHAP explanation.</strong> Top 10 features explain the shift from baseline to
+                final probability: red (+) pushes toward Malignant, green (−) toward Benign.
+              </li>
+              <li>
+                <strong>Header controls.</strong> The status badge shows API health, <em>MLflow</em> opens the
+                experiment tracker, and <code>!</code> reopens this guide.
+              </li>
+            </ol>
+            <div className="modal-actions">
+              <button type="button" className="btn primary" onClick={closeGuide}>Got it</button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )
