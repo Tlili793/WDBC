@@ -1,0 +1,10 @@
+.venv
+.git
+__pycache__
+*.pyc
+.env
+front/node_modules
+front/dist
+mlruns
+models/mlruns
+*.db

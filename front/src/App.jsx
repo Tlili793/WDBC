@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 const FEATURE_GROUPS = [
   {
@@ -47,6 +47,49 @@ const SAMPLES = {
   },
 }
 
+const TOUR_STEPS = [
+  {
+    target: 'guide',
+    title: 'Usage guide',
+    body: 'Click this ! button anytime to restart the interactive tour.',
+  },
+  {
+    target: 'model',
+    title: 'Choose a model',
+    body: 'Pick any of the trained models. If omitted from the API request, ann_139 is used by default.',
+  },
+  {
+    target: 'sample-malignant',
+    title: 'Load sample data',
+    body: 'Fill all 30 measurements with a malignant example. Use the benign button next to it for a benign example.',
+  },
+  {
+    target: 'clear',
+    title: 'Clear the form',
+    body: 'Reset all 30 inputs, the result, and the explanation in one click.',
+  },
+  {
+    target: 'features',
+    title: 'Enter measurements',
+    body: 'Provide the 30 WDBC nucleus features, grouped into Mean, SE, and Worst columns.',
+  },
+  {
+    target: 'predict',
+    title: 'Run prediction',
+    body: 'Send the features and selected model to /predict. The response shows the class, malignant probability, and a SHAP explanation.',
+  },
+  {
+    target: 'health',
+    title: 'API status',
+    body: 'Shows whether the FastAPI backend and its model are loaded and reachable.',
+  },
+  {
+    target: 'mlflow',
+    title: 'MLflow experiments',
+    body: 'Open the MLflow experiments page in a new tab to inspect training runs and metrics.',
+  },
+]
+
 const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 const MLFLOW_URL = import.meta.env.VITE_MLFLOW_URL || 'http://127.0.0.1:5000/#/experiments'
 
@@ -70,29 +113,22 @@ export default function App() {
   const [health, setHealth] = useState('checking')
   const [models, setModels] = useState(['ann_139'])
   const [modelName, setModelName] = useState('ann_139')
-  const [showGuide, setShowGuide] = useState(() => {
+  const [tourStep, setTourStep] = useState(() => {
     try {
-      return localStorage.getItem('wdbc_guide_seen') !== '1'
+      return localStorage.getItem('wdbc_tour_seen') !== '1' ? 0 : null
     } catch {
-      return true
+      return 0
     }
   })
+  const [tourRect, setTourRect] = useState(null)
 
-  function closeGuide() {
-    setShowGuide(false)
+  const closeTour = useCallback(() => {
+    setTourStep(null)
+    setTourRect(null)
     try {
-      localStorage.setItem('wdbc_guide_seen', '1')
+      localStorage.setItem('wdbc_tour_seen', '1')
     } catch {}
-  }
-
-  useEffect(() => {
-    if (!showGuide) return
-    function onKeyDown(e) {
-      if (e.key === 'Escape') closeGuide()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [showGuide])
+  }, [])
 
   useEffect(() => {
     fetch(`${API_BASE}/health`)
@@ -108,6 +144,61 @@ export default function App() {
       })
       .catch(() => {})
   }, [])
+
+  useEffect(() => {
+    if (tourStep === null) return
+    const step = TOUR_STEPS[tourStep]
+    if (!step) return
+
+    function measure() {
+      const el = document.querySelector(`[data-tour="${step.target}"]`)
+      if (!el) {
+        setTourRect(null)
+        return
+      }
+      const r = el.getBoundingClientRect()
+      setTourRect({ top: r.top, left: r.left, width: r.width, height: r.height })
+    }
+
+    const target = document.querySelector(`[data-tour="${step.target}"]`)
+    if (target) target.scrollIntoView({ block: 'nearest' })
+    measure()
+    window.addEventListener('resize', measure)
+    window.addEventListener('scroll', measure, true)
+    return () => {
+      window.removeEventListener('resize', measure)
+      window.removeEventListener('scroll', measure, true)
+    }
+  }, [tourStep])
+
+  function goToStep(step) {
+    setTourRect(null)
+    setTourStep(step)
+  }
+
+  useEffect(() => {
+    if (tourStep === null) return
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        closeTour()
+      } else if (e.key === 'ArrowRight') {
+        if (tourStep === TOUR_STEPS.length - 1) closeTour()
+        else goToStep(tourStep + 1)
+      } else if (e.key === 'ArrowLeft') {
+        goToStep(Math.max(0, tourStep - 1))
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [tourStep, closeTour])
+
+  function nextTourStep() {
+    if (tourStep >= TOUR_STEPS.length - 1) {
+      closeTour()
+    } else {
+      goToStep(tourStep + 1)
+    }
+  }
 
   function handleChange(key, value) {
     setValues((prev) => ({ ...prev, [key]: value }))
@@ -153,6 +244,32 @@ export default function App() {
     }
   }
 
+  const currentStep = tourStep !== null ? TOUR_STEPS[tourStep] : null
+  let cardPos = null
+  if (currentStep && tourRect) {
+    const cardWidth = Math.min(340, window.innerWidth - 24)
+    const estimatedCardHeight = 220
+    const placeBelow = tourRect.bottom + estimatedCardHeight + 28 < window.innerHeight
+    const top = placeBelow
+      ? tourRect.bottom + 16
+      : Math.max(12, tourRect.top - estimatedCardHeight - 16)
+    const left = Math.max(
+      12,
+      Math.min(
+        window.innerWidth - cardWidth - 12,
+        tourRect.left + tourRect.width / 2 - cardWidth / 2,
+      ),
+    )
+    const arrowLeft = Math.max(
+      20,
+      Math.min(
+        cardWidth - 20,
+        tourRect.left + tourRect.width / 2 - left,
+      ),
+    )
+    cardPos = { top, left, width: cardWidth, placeBelow, arrowLeft }
+  }
+
   return (
     <div className="app">
       <header className="header">
@@ -165,24 +282,25 @@ export default function App() {
           <button
             type="button"
             className="guide-btn"
+            data-tour="guide"
             aria-label="Usage guide"
             title="Usage guide"
-            onClick={() => setShowGuide(true)}
+            onClick={() => goToStep(0)}
           >
             !
           </button>
-          <div className={`health health-${health}`}>
+          <div className={`health health-${health}`} data-tour="health">
             <span className="dot" />
             API {health}
           </div>
-          <a className="btn secondary" href={MLFLOW_URL} target="_blank" rel="noopener noreferrer">
+          <a className="btn secondary" data-tour="mlflow" href={MLFLOW_URL} target="_blank" rel="noopener noreferrer">
             MLflow
           </a>
         </div>
       </header>
 
       <div className="actions">
-        <label className="model-select">
+        <label className="model-select" data-tour="model">
           <span className="muted">Model</span>
           <select value={modelName} onChange={(e) => setModelName(e.target.value)}>
             {models.map((name) => (
@@ -190,15 +308,19 @@ export default function App() {
             ))}
           </select>
         </label>
-        <button type="button" className="btn secondary" onClick={() => loadSample('malignant')}>Load malignant sample</button>
+        <button type="button" className="btn secondary" data-tour="sample-malignant" onClick={() => loadSample('malignant')}>Load malignant sample</button>
         <button type="button" className="btn secondary" onClick={() => loadSample('benign')}>Load benign sample</button>
-        <button type="button" className="btn ghost" onClick={clearForm}>Clear</button>
+        <button type="button" className="btn ghost" data-tour="clear" onClick={clearForm}>Clear</button>
       </div>
 
       <form onSubmit={handleSubmit} className="form">
         <div className="groups">
-          {FEATURE_GROUPS.map((group) => (
-            <section className="group" key={group.title}>
+          {FEATURE_GROUPS.map((group, index) => (
+            <section
+              className="group"
+              key={group.title}
+              data-tour={index === 0 ? 'features' : undefined}
+            >
               <h2>{group.title}</h2>
               <div className="fields">
                 {group.keys.map((key) => (
@@ -220,7 +342,7 @@ export default function App() {
         </div>
 
         <div className="submit-row">
-          <button type="submit" className="btn primary" disabled={loading}>
+          <button type="submit" className="btn primary" data-tour="predict" disabled={loading}>
             {loading ? 'Predicting...' : 'Predict'}
           </button>
         </div>
@@ -289,51 +411,49 @@ export default function App() {
         </section>
       )}
 
-      {showGuide && (
-        <div className="modal-backdrop" onClick={closeGuide}>
+      {currentStep && tourRect && (
+        <>
           <div
-            className="modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="guide-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="modal-header">
-              <div>
-                <p className="eyebrow">Quick start</p>
-                <h2 id="guide-title">Usage guide</h2>
+            className="tour-highlight"
+            style={{
+              top: tourRect.top - 4,
+              left: tourRect.left - 4,
+              width: tourRect.width + 8,
+              height: tourRect.height + 8,
+            }}
+          />
+          {cardPos && (
+            <div
+              className="tour-card"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="tour-title"
+              style={{ top: cardPos.top, left: cardPos.left, width: cardPos.width }}
+            >
+              <div
+                className={`tour-arrow ${cardPos.placeBelow ? 'up' : 'down'}`}
+                style={{ left: cardPos.arrowLeft }}
+              />
+              <p className="eyebrow">Step {tourStep + 1} / {TOUR_STEPS.length}</p>
+              <h2 id="tour-title">{currentStep.title}</h2>
+              <p className="tour-body">{currentStep.body}</p>
+              <div className="tour-actions">
+                <button
+                  type="button"
+                  className="btn ghost"
+                  disabled={tourStep === 0}
+                  onClick={() => goToStep(tourStep - 1)}
+                >
+                  Back
+                </button>
+                <button type="button" className="btn ghost" onClick={closeTour}>Skip</button>
+                <button type="button" className="btn primary" onClick={nextTourStep}>
+                  {tourStep === TOUR_STEPS.length - 1 ? 'Finish' : 'Next'}
+                </button>
               </div>
-              <button type="button" className="modal-close" aria-label="Close guide" onClick={closeGuide}>
-                ×
-              </button>
             </div>
-            <ol className="guide-steps">
-              <li>
-                <strong>Choose a model.</strong> The dropdown selects among the available trained models;
-                <code>ann_139</code> is the default.
-              </li>
-              <li>
-                <strong>Provide the 30 measurements.</strong> Fields are grouped by Mean, SE, and Worst
-                nucleus features. Use <em>Load malignant sample</em> or <em>Load benign sample</em> to try it instantly.
-              </li>
-              <li>
-                <strong>Predict.</strong> The result shows the class (<code>0 = Benign</code>, <code>1 = Malignant</code>)
-                and the malignant probability.
-              </li>
-              <li>
-                <strong>Read the SHAP explanation.</strong> Top 10 features explain the shift from baseline to
-                final probability: red (+) pushes toward Malignant, green (−) toward Benign.
-              </li>
-              <li>
-                <strong>Header controls.</strong> The status badge shows API health, <em>MLflow</em> opens the
-                experiment tracker, and <code>!</code> reopens this guide.
-              </li>
-            </ol>
-            <div className="modal-actions">
-              <button type="button" className="btn primary" onClick={closeGuide}>Got it</button>
-            </div>
-          </div>
-        </div>
+          )}
+        </>
       )}
     </div>
   )
